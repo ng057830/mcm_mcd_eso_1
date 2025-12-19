@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Math Master — m.c.m. & M.C.D.</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- MathJax -->
+  <script>
+    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <script>
+    // Tailwind theme (paleta “gaming” suave, moderna)
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'system-ui', 'sans-serif'],
+            body: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 10px 30px rgba(0,0,0,.08)',
+            glow: '0 0 0 6px rgba(99,102,241,.15)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root{
+      --bg1:#070A1A;
+      --bg2:#0B1228;
+      --card:#0F1B3A;
+      --card2:#0B1633;
+      --ink:#EAF0FF;
+      --muted:#A7B3D6;
+      --brand:#7C3AED;     /* violeta */
+      --brand2:#22C55E;    /* verde */
+      --accent:#38BDF8;    /* celeste */
+      --warn:#FB7185;      /* rosa */
+      --gold:#FBBF24;      /* amarillo */
+    }
+
+    body{
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 600px at 10% 10%, rgba(56,189,248,.18), transparent 60%),
+        radial-gradient(900px 600px at 90% 20%, rgba(124,58,237,.22), transparent 60%),
+        radial-gradient(900px 700px at 60% 95%, rgba(34,197,94,.16), transparent 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      min-height: 100vh;
+    }
+
+    .glass{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(10px);
+    }
+
+    .chip{
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+    }
+
+    .card-pop{
+      transform: translateZ(0);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .card-pop:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 18px 40px rgba(0,0,0,.18);
+      border-color: rgba(255,255,255,.18);
+    }
+
+    .btn{
+      transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+    }
+    .btn:active{
+      transform: scale(.98);
+      filter: brightness(.98);
+    }
+
+    .shake{ animation: shake .35s ease; }
+    @keyframes shake{
+      0%,100%{ transform: translateX(0); }
+      25%{ transform: translateX(-10px); }
+      75%{ transform: translateX(10px); }
+    }
+
+    .pop{ animation: pop .28s ease; }
+    @keyframes pop{
+      0%{ transform: scale(.92); opacity:.4; }
+      100%{ transform: scale(1); opacity:1; }
+    }
+
+    .successGlow{
+      box-shadow: 0 0 0 6px rgba(34,197,94,.16), 0 20px 50px rgba(0,0,0,.18);
+      border-color: rgba(34,197,94,.35) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .card-pop, .btn{ transition:none !important; }
+      .shake, .pop{ animation:none !important; }
+    }
+  </style>
+</head>
+
+<body class="pb-24">
+  <!-- TOP BAR -->
+  <header class="sticky top-0 z-50">
+    <div class="glass">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl grid place-items-center chip">
+            <span class="text-2xl">🧠</span>
+          </div>
+          <div class="min-w-0">
+            <div class="font-display text-lg leading-tight truncate">MATH MASTER</div>
+            <div class="text-xs text-[color:var(--muted)] -mt-0.5 truncate">m.c.m. &amp; M.C.D. — modo laboratorio + desafío</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="chip rounded-2xl px-3 py-2 text-sm">
+            <div class="flex items-center gap-2">
+              <span class="opacity-90">⭐</span>
+              <span class="font-extrabold tabular-nums" id="points">0</span>
+              <span class="hidden sm:inline text-[color:var(--muted)] font-semibold">pts</span>
+            </div>
+          </div>
+
+          <div class="chip rounded-2xl px-3 py-2 text-sm">
+            <div class="flex items-center gap-2">
+              <span class="opacity-90">🔥</span>
+              <span class="font-extrabold tabular-nums" id="streak">0</span>
+              <span class="hidden sm:inline text-[color:var(--muted)] font-semibold">racha</span>
+            </div>
+          </div>
+
+          <div class="chip rounded-2xl px-3 py-2 text-sm">
+            <div class="flex items-center gap-2">
+              <span class="opacity-90">❤️</span>
+              <span class="font-extrabold tabular-nums" id="lives">3</span>
+              <span class="hidden sm:inline text-[color:var(--muted)] font-semibold">vida</span>
+            </div>
+          </div>
+
+          <div class="hidden md:flex chip rounded-2xl px-3 py-2 text-sm">
+            <div class="flex items-center gap-2">
+              <span class="opacity-90">🏆</span>
+              <span class="font-extrabold tabular-nums" id="bestScore">0</span>
+              <span class="text-[color:var(--muted)] font-semibold">récord</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="max-w-5xl mx-auto px-4 pb-3">
+        <div class="chip rounded-2xl p-1 flex gap-1 max-w-md">
+          <button id="tabLab" class="flex-1 btn rounded-xl py-2 font-extrabold text-sm bg-white/10 border border-white/10"
+                  onclick="switchTab('lab')" aria-pressed="true">
+            🔬 Explorar
+          </button>
+          <button id="tabGame" class="flex-1 btn rounded-xl py-2 font-extrabold text-sm text-[color:var(--muted)]"
+                  onclick="switchTab('game')" aria-pressed="false">
+            🎮 Desafío
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+    <!-- LAB -->
+    <section id="sectionLab" class="space-y-6">
+      <div class="glass rounded-3xl p-5 sm:p-6 border border-white/10 shadow-soft card-pop">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <h2 class="font-display text-2xl">Laboratorio</h2>
+            <p class="text-sm text-[color:var(--muted)] mt-1">
+              Cambia los números y mira cómo se construyen el <b>m.c.m.</b> y el <b>M.C.D.</b>.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button class="btn chip rounded-2xl px-4 py-2 font-extrabold text-sm"
+                    onclick="randomizeInputs()">
+              🎲 Aleatorio
+            </button>
+            <button class="btn chip rounded-2xl px-4 py-2 font-extrabold text-sm"
+                    onclick="swapInputs()">
+              🔁 Intercambiar
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+          <!-- A -->
+          <div class="chip rounded-3xl p-4">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-sm text-[color:var(--muted)]">NÚMERO A</div>
+              <div class="text-xs text-[color:var(--muted)]">1 a 99</div>
+            </div>
+            <div class="mt-3 flex items-center gap-3">
+              <button class="btn chip rounded-2xl w-12 h-12 text-xl font-extrabold"
+                      onclick="stepInput('numA', -1)" aria-label="Disminuir A">−</button>
+
+              <input id="numA" type="number" min="1" max="99" value="4"
+                     class="w-full text-center text-3xl font-extrabold rounded-2xl bg-white/10 border border-white/10 py-3 outline-none focus:ring-4 focus:ring-white/10"
+                     inputmode="numeric"/>
+
+              <button class="btn chip rounded-2xl w-12 h-12 text-xl font-extrabold"
+                      onclick="stepInput('numA', +1)" aria-label="Aumentar A">+</button>
+            </div>
+          </div>
+
+          <div class="text-center font-display text-3xl opacity-80 select-none">×</div>
+
+          <!-- B -->
+          <div class="chip rounded-3xl p-4">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-sm text-[color:var(--muted)]">NÚMERO B</div>
+              <div class="text-xs text-[color:var(--muted)]">1 a 99</div>
+            </div>
+            <div class="mt-3 flex items-center gap-3">
+              <button class="btn chip rounded-2xl w-12 h-12 text-xl font-extrabold"
+                      onclick="stepInput('numB', -1)" aria-label="Disminuir B">−</button>
+
+              <input id="numB" type="number" min="1" max="99" value="6"
+                     class="w-full text-center text-3xl font-extrabold rounded-2xl bg-white/10 border border-white/10 py-3 outline-none focus:ring-4 focus:ring-white/10"
+                     inputmode="numeric"/>
+
+              <button class="btn chip rounded-2xl w-12 h-12 text-xl font-extrabold"
+                      onclick="stepInput('numB', +1)" aria-label="Aumentar B">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modes -->
+        <div class="mt-5 flex flex-col sm:flex-row gap-2">
+          <button id="labBtnMcm" class="btn rounded-2xl px-4 py-3 font-extrabold border border-white/10 bg-white/10"
+                  onclick="changeLabMode('mcm')">
+            ⚡ Modo m.c.m.
+          </button>
+          <button id="labBtnMcd" class="btn rounded-2xl px-4 py-3 font-extrabold border border-white/10 text-[color:var(--muted)]"
+                  onclick="changeLabMode('mcd')">
+            🧩 Modo M.C.D.
+          </button>
+
+          <div class="flex-1"></div>
+
+          <label class="chip rounded-2xl px-4 py-3 text-sm font-bold flex items-center gap-2 cursor-pointer select-none">
+            <input id="toggleSteps" type="checkbox" class="accent-white/40" />
+            <span>Ver “pasos” (factores)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="labResultArea" class="glass rounded-3xl p-5 sm:p-6 border border-white/10 shadow-soft">
+        <!-- dynamic -->
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="sectionGame" class="hidden space-y-6">
+      <div id="gameScreen" class="glass rounded-3xl p-5 sm:p-6 border border-white/10 shadow-soft card-pop">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <div id="gameTypeTag" class="inline-flex items-center gap-2 chip rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-widest">
+              🎯 Nueva misión
+            </div>
+            <h2 class="font-display text-2xl mt-3">Elige la respuesta correcta</h2>
+            <p class="text-sm text-[color:var(--muted)] mt-1">
+              Tip: también puedes usar el teclado: <b>1</b>, <b>2</b>, <b>3</b>, <b>4</b>.
+            </p>
+          </div>
+
+          <div class="chip rounded-2xl p-3">
+            <div class="text-xs text-[color:var(--muted)] font-bold">Dificultad</div>
+            <div class="mt-1 flex items-center gap-2">
+              <div class="w-32 h-2 rounded-full bg-white/10 overflow-hidden">
+                <div id="difficultyBar" class="h-full w-[10%] bg-white/40"></div>
+              </div>
+              <span id="difficultyLabel" class="text-sm font-extrabold">1</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="gameQuestion" class="mt-5 rounded-3xl p-5 text-center border border-white/10 bg-white/5">
+          <div class="text-[color:var(--muted)] font-bold text-sm mb-2">Pregunta</div>
+          <div class="font-extrabold text-3xl sm:text-4xl text-[color:var(--ink)]" id="questionMath">
+            <!-- MathJax -->
+          </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button class="option-btn btn chip rounded-3xl px-4 py-5 text-2xl font-extrabold border border-white/10 hover:bg-white/10"
+                  onclick="checkAnswer(this)" data-idx="1"></button>
+          <button class="option-btn btn chip rounded-3xl px-4 py-5 text-2xl font-extrabold border border-white/10 hover:bg-white/10"
+                  onclick="checkAnswer(this)" data-idx="2"></button>
+          <button class="option-btn btn chip rounded-3xl px-4 py-5 text-2xl font-extrabold border border-white/10 hover:bg-white/10"
+                  onclick="checkAnswer(this)" data-idx="3"></button>
+          <button class="option-btn btn chip rounded-3xl px-4 py-5 text-2xl font-extrabold border border-white/10 hover:bg-white/10"
+                  onclick="checkAnswer(this)" data-idx="4"></button>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-start">
+          <div>
+            <div id="gameFeedback" class="min-h-[28px] font-extrabold"></div>
+            <div id="hintArea" class="mt-2 text-sm text-[color:var(--muted)] min-h-[22px]"></div>
+          </div>
+
+          <button id="nextMissionBtn" class="hidden btn rounded-2xl px-6 py-3 font-extrabold bg-white/10 border border-white/10 hover:bg-white/15"
+                  onclick="nextQuestion()">
+            ➜ Siguiente
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GAME OVER MODAL -->
+  <div id="gameOverModal" class="hidden fixed inset-0 z-[100] grid place-items-center p-4">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md"></div>
+    <div class="relative glass rounded-3xl p-7 max-w-sm w-full border border-white/10 shadow-soft pop">
+      <div class="text-6xl text-center">😵‍💫</div>
+      <h3 class="font-display text-2xl text-center mt-3">Sin energía</h3>
+      <p class="text-center text-sm text-[color:var(--muted)] mt-2">
+        Vuelve al laboratorio para practicar y luego reintenta el desafío.
+      </p>
+
+      <div class="mt-6 grid grid-cols-2 gap-3">
+        <button class="btn chip rounded-2xl py-3 font-extrabold" onclick="switchTab('lab')">
+          🔬 Laboratorio
+        </button>
+        <button class="btn rounded-2xl py-3 font-extrabold bg-white/10 border border-white/10 hover:bg-white/15"
+                onclick="resetGame()">
+          🔁 Reintentar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================
+    //   ESTADO GLOBAL
+    // =========================
+    let labMode = 'mcm';
+
+    let points = 0;
+    let lives = 3;
+    let streak = 0;
+
+    let correctAnswer = 0;
+    let currentMode = 'mcm';
+    let wrongThisQuestion = 0;
+
+    const BEST_KEY = 'math_master_best_score_v2';
+
+    // Debounce para no recalcular 40 veces mientras escriben
+    const debounce = (fn, delay=150) => {
+      let t = null;
+      return (...args) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...args), delay);
+      };
+    };
+
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+    function updateMath(){
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise();
+    }
+
+    function loadBest(){
+      const best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+      document.getElementById('bestScore').innerText = best;
+      return best;
+    }
+
+    function setBestIfNeeded(){
+      const best = loadBest();
+      if(points > best){
+        localStorage.setItem(BEST_KEY, String(points));
+        document.getElementById('bestScore').innerText = points;
+      }
+    }
+
+    // =========================
+    //   MATH HELPERS
+    // =========================
+    function gcd(a,b){
+      a = Math.abs(a); b = Math.abs(b);
+      while(b){ const t=b; b=a%b; a=t; }
+      return a || 0;
+    }
+    function lcm(a,b){
+      if(a===0 || b===0) return 0;
+      return Math.abs(a / gcd(a,b) * b);
+    }
+
+    function primeFactorization(n){
+      let x = n;
+      const f = new Map();
+      let p = 2;
+      while(p*p <= x){
+        while(x % p === 0){
+          f.set(p, (f.get(p)||0) + 1);
+          x = Math.floor(x / p);
+        }
+        p = (p===2 ? 3 : p+2);
+      }
+      if(x > 1) f.set(x, (f.get(x)||0) + 1);
+      return f; // Map(prime -> exponent)
+    }
+
+    function formatFactorMap(m){
+      // e.g. 2^3 · 3^1
+      const parts = [];
+      for(const [p,e] of m.entries()){
+        parts.push(e===1 ? `${p}` : `${p}^{${e}}`);
+      }
+      return parts.length ? parts.join('\\cdot ') : '1';
+    }
+
+    function mergeForLCM(ma, mb){
+      const out = new Map();
+      const keys = new Set([...ma.keys(), ...mb.keys()]);
+      for(const k of keys){
+        out.set(k, Math.max(ma.get(k)||0, mb.get(k)||0));
+      }
+      return out;
+    }
+
+    function mergeForGCD(ma, mb){
+      const out = new Map();
+      for(const [k, ea] of ma.entries()){
+        if(mb.has(k)) out.set(k, Math.min(ea, mb.get(k)));
+      }
+      return out;
+    }
+
+    function divisorsFast(n){
+      const small = [];
+      const large = [];
+      const r = Math.floor(Math.sqrt(n));
+      for(let i=1;i<=r;i++){
+        if(n % i === 0){
+          small.push(i);
+          if(i !== n/i) large.push(n/i);
+        }
+      }
+      large.reverse();
+      return small.concat(large);
+    }
+
+    // =========================
+    //   NAV / TABS
+    // =========================
+    function switchTab(tab){
+      const lab = document.getElementById('sectionLab');
+      const game = document.getElementById('sectionGame');
+      const tabLab = document.getElementById('tabLab');
+      const tabGame = document.getElementById('tabGame');
+
+      if(tab === 'lab'){
+        lab.classList.remove('hidden');
+        game.classList.add('hidden');
+        tabLab.classList.add('bg-white/10','border','border-white/10');
+        tabLab.classList.remove('text-[color:var(--muted)]');
+        tabLab.setAttribute('aria-pressed','true');
+
+        tabGame.classList.remove('bg-white/10','border','border-white/10');
+        tabGame.classList.add('text-[color:var(--muted)]');
+        tabGame.setAttribute('aria-pressed','false');
+      }else{
+        lab.classList.add('hidden');
+        game.classList.remove('hidden');
+        tabGame.classList.add('bg-white/10','border','border-white/10');
+        tabGame.classList.remove('text-[color:var(--muted)]');
+        tabGame.setAttribute('aria-pressed','true');
+
+        tabLab.classList.remove('bg-white/10','border','border-white/10');
+        tabLab.classList.add('text-[color:var(--muted)]');
+        tabLab.setAttribute('aria-pressed','false');
+
+        if(lives > 0) nextQuestion();
+        else document.getElementById('gameOverModal').classList.remove('hidden');
+      }
+    }
+
+    // =========================
+    //   LAB UI
+    // =========================
+    function changeLabMode(mode){
+      labMode = mode;
+      const btnMcm = document.getElementById('labBtnMcm');
+      const btnMcd = document.getElementById('labBtnMcd');
+
+      if(mode === 'mcm'){
+        btnMcm.className = "btn rounded-2xl px-4 py-3 font-extrabold border border-white/10 bg-white/10";
+        btnMcd.className = "btn rounded-2xl px-4 py-3 font-extrabold border border-white/10 text-[color:var(--muted)]";
+      }else{
+        btnMcd.className = "btn rounded-2xl px-4 py-3 font-extrabold border border-white/10 bg-white/10";
+        btnMcm.className = "btn rounded-2xl px-4 py-3 font-extrabold border border-white/10 text-[color:var(--muted)]";
+      }
+      updateLab();
+    }
+
+    function stepInput(id, delta){
+      const el = document.getElementById(id);
+      const v = clamp((parseInt(el.value,10)||1) + delta, 1, 99);
+      el.value = v;
+      updateLab();
+    }
+
+    function randomizeInputs(){
+      const a = Math.floor(1 + Math.random()*99);
+      const b = Math.floor(1 + Math.random()*99);
+      document.getElementById('numA').value = a;
+      document.getElementById('numB').value = b;
+      updateLab();
+    }
+
+    function swapInputs(){
+      const aEl = document.getElementById('numA');
+      const bEl = document.getElementById('numB');
+      const tmp = aEl.value;
+      aEl.value = bEl.value;
+      bEl.value = tmp;
+      updateLab();
+    }
+
+    function pill(text, kind='neutral'){
+      const map = {
+        neutral: "bg-white/5 border-white/10 text-[color:var(--ink)]",
+        a: "bg-sky-400/10 border-sky-400/20",
+        b: "bg-violet-400/10 border-violet-400/20",
+        good: "bg-green-400/10 border-green-400/20",
+        gold: "bg-amber-400/10 border-amber-400/25"
+      };
+      return `<span class="inline-flex items-center px-3 py-1 rounded-full border ${map[kind] || map.neutral} text-xs font-extrabold">${text}</span>`;
+    }
+
+    function buildNumberChips(list, highlightSet, highlightValue, tint){
+      // list => array of numbers
+      return list.map(n => {
+        const isHi = (n === highlightValue);
+        const isCommon = highlightSet && highlightSet.has(n);
+        const base = "shrink-0 w-12 h-12 rounded-2xl grid place-items-center border font-extrabold tabular-nums";
+        let cls = "bg-white/5 border-white/10 text-[color:var(--ink)]";
+        if(isHi){
+          cls = "bg-amber-400/20 border-amber-400/40 text-[color:var(--ink)] shadow-glow";
+        }else if(isCommon){
+          cls = "bg-green-400/12 border-green-400/25 text-[color:var(--ink)]";
+        }else if(tint === 'a'){
+          cls = "bg-sky-400/10 border-sky-400/20 text-[color:var(--ink)]";
+        }else if(tint === 'b'){
+          cls = "bg-violet-400/10 border-violet-400/20 text-[color:var(--ink)]";
+        }
+        return `<div class="${base} ${cls}">${n}</div>`;
+      }).join('');
+    }
+
+    function updateLab(){
+      const a = clamp(parseInt(document.getElementById('numA').value,10) || 1, 1, 99);
+      const b = clamp(parseInt(document.getElementById('numB').value,10) || 1, 1, 99);
+      document.getElementById('numA').value = a;
+      document.getElementById('numB').value = b;
+
+      const showSteps = document.getElementById('toggleSteps').checked;
+      const area = document.getElementById('labResultArea');
+
+      const g = gcd(a,b);
+      const L = lcm(a,b);
+
+      const fa = primeFactorization(a);
+      const fb = primeFactorization(b);
+
+      const fLCM = mergeForLCM(fa, fb);
+      const fGCD = mergeForGCD(fa, fb);
+
+      if(labMode === 'mcm'){
+        // Múltiplos: mostramos lo mínimo necesario para “ver” el encuentro, con tope.
+        const maxBoxes = 28;
+        const need = Math.min(maxBoxes, Math.max(12, Math.ceil(L / a), Math.ceil(L / b)));
+        const multA = Array.from({length: need}, (_, i) => a*(i+1));
+        const multB = Array.from({length: need}, (_, i) => b*(i+1));
+        const setB = new Set(multB);
+        const setA = new Set(multA);
+        const mcmFound = multA.find(x => setB.has(x)) ?? L; // robusto
+
+        const rowA = buildNumberChips(multA, null, mcmFound, 'a');
+        const rowB = buildNumberChips(multB, null, mcmFound, 'b');
+
+        area.innerHTML = `
+          <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <div class="font-display text-xl">m.c.m.</div>
+              <div class="text-sm text-[color:var(--muted)] mt-1">
+                Es el <b>primer múltiplo común</b> (el más pequeño) que aparece en las dos filas.
+              </div>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              ${pill(`A = ${a}`, 'a')}
+              ${pill(`B = ${b}`, 'b')}
+              ${pill(`m.c.m. = ${L}`, 'gold')}
+            </div>
+          </div>
+
+          <div class="mt-5 grid gap-3">
+            <div class="text-xs font-extrabold text-[color:var(--muted)]">Múltiplos de A</div>
+            <div class="flex gap-2 overflow-x-auto pb-2">${rowA}</div>
+
+            <div class="text-xs font-extrabold text-[color:var(--muted)]">Múltiplos de B</div>
+            <div class="flex gap-2 overflow-x-auto pb-2">${rowB}</div>
+          </div>
+
+          <div class="mt-5 rounded-3xl p-4 bg-white/5 border border-white/10">
+            <div class="text-sm font-extrabold mb-1">Resultado</div>
+            <div class="text-lg font-extrabold">$$\\text{m.c.m.}(${a},${b}) = ${L}$$</div>
+            <div class="text-sm text-[color:var(--muted)] mt-1">
+              Fórmula rápida: $\\,\\text{m.c.m.}(a,b)=\\dfrac{a\\cdot b}{\\text{M.C.D.}(a,b)}\\,$
+            </div>
+          </div>
+
+          ${showSteps ? `
+          <div class="mt-5 rounded-3xl p-4 bg-white/5 border border-white/10">
+            <div class="text-sm font-extrabold mb-2">Pasos (factores primos)</div>
+            <div class="text-sm text-[color:var(--muted)]">
+              Descomponemos y nos quedamos con los <b>mayores exponentes</b>:
+            </div>
+            <div class="mt-3 grid sm:grid-cols-2 gap-3">
+              <div class="chip rounded-2xl p-3">
+                <div class="text-xs font-extrabold text-[color:var(--muted)]">A = ${a}</div>
+                <div class="text-lg font-extrabold">$$${a} = ${formatFactorMap(fa)}$$</div>
+              </div>
+              <div class="chip rounded-2xl p-3">
+                <div class="text-xs font-extrabold text-[color:var(--muted)]">B = ${b}</div>
+                <div class="text-lg font-extrabold">$$${b} = ${formatFactorMap(fb)}$$</div>
+              </div>
+            </div>
+            <div class="mt-3 chip rounded-2xl p-3">
+              <div class="text-xs font-extrabold text-[color:var(--muted)]">m.c.m.</div>
+              <div class="text-lg font-extrabold">$$\\text{m.c.m.} = ${formatFactorMap(fLCM)} = ${L}$$</div>
+            </div>
+          </div>` : ``}
+        `;
+      }else{
+        const divA = divisorsFast(a);
+        const divB = divisorsFast(b);
+        const setB = new Set(divB);
+        const commons = divA.filter(d => setB.has(d));
+        const commonSet = new Set(commons);
+
+        const rowA = buildNumberChips(divA, commonSet, g, 'a');
+        const rowB = buildNumberChips(divB, commonSet, g, 'b');
+
+        area.innerHTML = `
+          <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <div class="font-display text-xl">M.C.D.</div>
+              <div class="text-sm text-[color:var(--muted)] mt-1">
+                Es el <b>divisor común más grande</b> (sale marcado en amarillo).
+              </div>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              ${pill(`A = ${a}`, 'a')}
+              ${pill(`B = ${b}`, 'b')}
+              ${pill(`M.C.D. = ${g}`, 'gold')}
+            </div>
+          </div>
+
+          <div class="mt-5 grid gap-3">
+            <div class="text-xs font-extrabold text-[color:var(--muted)]">Divisores de A</div>
+            <div class="flex gap-2 overflow-x-auto pb-2">${rowA}</div>
+
+            <div class="text-xs font-extrabold text-[color:var(--muted)]">Divisores de B</div>
+            <div class="flex gap-2 overflow-x-auto pb-2">${rowB}</div>
+          </div>
+
+          <div class="mt-5 rounded-3xl p-4 bg-white/5 border border-white/10">
+            <div class="text-sm font-extrabold mb-1">Resultado</div>
+            <div class="text-lg font-extrabold">$$\\text{M.C.D.}(${a},${b}) = ${g}$$</div>
+            <div class="text-sm text-[color:var(--muted)] mt-1">
+              Truco: el M.C.D. sale muy rápido con el algoritmo de Euclides.
+            </div>
+          </div>
+
+          ${showSteps ? `
+          <div class="mt-5 rounded-3xl p-4 bg-white/5 border border-white/10">
+            <div class="text-sm font-extrabold mb-2">Pasos (factores primos)</div>
+            <div class="text-sm text-[color:var(--muted)]">
+              Nos quedamos con los <b>primos comunes</b> y los <b>menores exponentes</b>:
+            </div>
+            <div class="mt-3 grid sm:grid-cols-2 gap-3">
+              <div class="chip rounded-2xl p-3">
+                <div class="text-xs font-extrabold text-[color:var(--muted)]">A = ${a}</div>
+                <div class="text-lg font-extrabold">$$${a} = ${formatFactorMap(fa)}$$</div>
+              </div>
+              <div class="chip rounded-2xl p-3">
+                <div class="text-xs font-extrabold text-[color:var(--muted)]">B = ${b}</div>
+                <div class="text-lg font-extrabold">$$${b} = ${formatFactorMap(fb)}$$</div>
+              </div>
+            </div>
+            <div class="mt-3 chip rounded-2xl p-3">
+              <div class="text-xs font-extrabold text-[color:var(--muted)]">M.C.D.</div>
+              <div class="text-lg font-extrabold">$$\\text{M.C.D.} = ${formatFactorMap(fGCD)} = ${g}$$</div>
+            </div>
+          </div>` : ``}
+        `;
+      }
+
+      updateMath();
+    }
+
+    const updateLabDebounced = debounce(updateLab, 120);
+
+    // =========================
+    //   GAME LOGIC
+    // =========================
+    function difficultyFromPoints(){
+      // cada 50 puntos sube (máx 6)
+      return clamp(1 + Math.floor(points / 50), 1, 6);
+    }
+
+    function pickPair(diff){
+      // Dificultad: crece rango y “tendencia” a números menos obvios
+      const ranges = [
+        [2, 12],
+        [3, 18],
+        [4, 24],
+        [6, 36],
+        [8, 60],
+        [10, 90],
+      ];
+      const [lo, hi] = ranges[diff-1];
+
+      // Favorece pares con gcd/lcm interesantes
+      const a = Math.floor(lo + Math.random()*(hi-lo+1));
+      const b = Math.floor(lo + Math.random()*(hi-lo+1));
+      return [a,b];
+    }
+
+    function setDifficultyUI(){
+      const diff = difficultyFromPoints();
+      const bar = document.getElementById('difficultyBar');
+      const lbl = document.getElementById('difficultyLabel');
+      lbl.innerText = String(diff);
+      const pct = Math.round((diff/6)*100);
+      bar.style.width = `${pct}%`;
+    }
+
+    function nextQuestion(){
+      if(lives <= 0){
+        document.getElementById('gameOverModal').classList.remove('hidden');
+        return;
+      }
+
+      setDifficultyUI();
+
+      document.getElementById('nextMissionBtn').classList.add('hidden');
+      document.getElementById('gameFeedback').innerText = '';
+      document.getElementById('hintArea').innerText = '';
+      wrongThisQuestion = 0;
+
+      const screen = document.getElementById('gameScreen');
+      screen.classList.remove('successGlow');
+
+      const diff = difficultyFromPoints();
+      const [n1, n2] = pickPair(diff);
+
+      currentMode = (Math.random() < 0.5 ? 'mcm' : 'mcd');
+      const tag = document.getElementById('gameTypeTag');
+      const q = document.getElementById('questionMath');
+
+      if(currentMode === 'mcm'){
+        correctAnswer = lcm(n1,n2);
+        tag.innerHTML = "⚡ MISIÓN: m.c.m.";
+        tag.className = "inline-flex items-center gap-2 chip rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-widest border border-sky-400/20 bg-sky-400/10";
+        q.innerHTML = `$$\\text{m.c.m.}(${n1},${n2}) = \\ ?$$`;
+      }else{
+        correctAnswer = gcd(n1,n2);
+        tag.innerHTML = "🧩 MISIÓN: M.C.D.";
+        tag.className = "inline-flex items-center gap-2 chip rounded-full px-4 py-2 text-xs font-extrabold uppercase tracking-widest border border-violet-400/20 bg-violet-400/10";
+        q.innerHTML = `$$\\text{M.C.D.}(${n1},${n2}) = \\ ?$$`;
+      }
+
+      // Opciones: más “creíbles” según modo
+      const options = new Set([correctAnswer]);
+
+      const genFake = () => {
+        if(currentMode === 'mcd'){
+          // cerca del gcd: divisores o vecinos
+          const jitter = (Math.random() < 0.6) ? (Math.floor(Math.random()*6)-3) : (Math.floor(Math.random()*12)-6);
+          return Math.max(1, correctAnswer + jitter);
+        }else{
+          // lcm: cercanos multiplicativos
+          const jitter = (Math.floor(Math.random()*9)-4);
+          const v = correctAnswer + jitter * (diff <= 2 ? 1 : (diff <= 4 ? 2 : 3));
+          return Math.max(1, v);
+        }
+      };
+
+      while(options.size < 4){
+        const f = genFake();
+        if(f !== correctAnswer) options.add(f);
+      }
+
+      const buttons = [...document.querySelectorAll('.option-btn')];
+      const arr = [...options].sort(() => Math.random() - 0.5);
+
+      buttons.forEach((btn, i) => {
+        btn.innerText = String(arr[i]);
+        btn.disabled = false;
+        btn.className = "option-btn btn chip rounded-3xl px-4 py-5 text-2xl font-extrabold border border-white/10 hover:bg-white/10";
+      });
+
+      updateMath();
+    }
+
+    function checkAnswer(btn){
+      if(btn.disabled) return;
+
+      const val = parseInt(btn.innerText, 10);
+      const feedback = document.getElementById('gameFeedback');
+      const hintArea = document.getElementById('hintArea');
+      const screen = document.getElementById('gameScreen');
+
+      if(val === correctAnswer){
+        points += 10;
+        streak += 1;
+
+        document.getElementById('points').innerText = points;
+        document.getElementById('streak').innerText = streak;
+
+        feedback.innerText = `¡BIEN! +10 puntos ✨`;
+        feedback.className = "font-extrabold text-green-300 pop";
+
+        btn.classList.add('successGlow');
+        screen.classList.add('successGlow');
+
+        document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+        document.getElementById('nextMissionBtn').classList.remove('hidden');
+
+        setBestIfNeeded();
+        setDifficultyUI();
+      }else{
+        wrongThisQuestion += 1;
+        lives -= 1;
+        streak = 0;
+
+        document.getElementById('lives').innerText = lives;
+        document.getElementById('streak').innerText = streak;
+
+        feedback.innerText = "Ups… no era esa 👀";
+        feedback.className = "font-extrabold text-rose-300";
+
+        btn.classList.add('shake');
+        btn.disabled = true;
+        btn.className = "option-btn btn chip rounded-3xl px-4 py-5 text-2xl font-extrabold border border-rose-300/25 bg-rose-400/10";
+        setTimeout(() => btn.classList.remove('shake'), 400);
+
+        if(wrongThisQuestion >= 2){
+          // Pista corta (sin revelar)
+          hintArea.innerText =
+            (currentMode === 'mcd')
+              ? "Pista: el M.C.D. siempre divide a los dos números."
+              : "Pista: el m.c.m. es múltiplo de los dos números.";
+        }
+
+        if(lives <= 0){
+          document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+      }
+    }
+
+    function resetGame(){
+      lives = 3;
+      points = 0;
+      streak = 0;
+
+      document.getElementById('lives').innerText = lives;
+      document.getElementById('points').innerText = points;
+      document.getElementById('streak').innerText = streak;
+
+      document.getElementById('gameOverModal').classList.add('hidden');
+      setDifficultyUI();
+
+      switchTab('game');
+      nextQuestion();
+    }
+
+    // Teclado 1-4 para responder
+    document.addEventListener('keydown', (e) => {
+      const gameVisible = !document.getElementById('sectionGame').classList.contains('hidden');
+      if(!gameVisible) return;
+
+      const k = e.key;
+      if(k === '1' || k === '2' || k === '3' || k === '4'){
+        const btn = document.querySelector(`.option-btn[data-idx="${k}"]`);
+        if(btn) checkAnswer(btn);
+      }
+      if(k === 'Enter'){
+        const nextBtn = document.getElementById('nextMissionBtn');
+        if(!nextBtn.classList.contains('hidden')) nextQuestion();
+      }
+    });
+
+    // =========================
+    //   LISTENERS / INIT
+    // =========================
+    document.getElementById('numA').addEventListener('input', updateLabDebounced);
+    document.getElementById('numB').addEventListener('input', updateLabDebounced);
+    document.getElementById('toggleSteps').addEventListener('change', updateLab);
+
+    window.addEventListener('load', () => {
+      loadBest();
+      updateLab();
+      setDifficultyUI();
+    });
+  </script>
+</body>
+</html>
